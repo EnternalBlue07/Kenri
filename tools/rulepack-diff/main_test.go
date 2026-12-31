@@ -225,14 +225,14 @@ func TestCLIArgumentErrors(t *testing.T) {
 	}
 }
 
-func TestStructuralOfStopsAtTestLines(t *testing.T) {
-	r := Report{Lines: []string{"VERSION: a -> b", "CHANGED PARAMETER x: 1 -> 2", "ADDED TEST [t]", "  CRITERION [t] c: true -> false"}}
-	if got := structuralOf(r); len(got) != 2 {
-		t.Errorf("structuralOf = %v", got)
+func TestStructuralOutputDoesNotParseText(t *testing.T) {
+	r := Report{Lines: []string{"VERSION: stale"}, Structural: []string{"  preserved"}}
+	var buf bytes.Buffer
+	if err := writeJSON(&buf, r, "a", "b", nil); err != nil {
+		t.Fatal(err)
 	}
-	r = Report{Lines: []string{"  CRITERION [t] c: true -> false"}}
-	if got := structuralOf(r); len(got) != 0 {
-		t.Errorf("structuralOf = %v", got)
+	if !strings.Contains(buf.String(), "  preserved") || strings.Contains(buf.String(), "stale") {
+		t.Fatal(buf.String())
 	}
 	if got := mdEscape("a|b`c"); got != "a\\|b\\`c" {
 		t.Errorf("mdEscape = %q", got)

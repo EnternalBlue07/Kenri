@@ -265,6 +265,8 @@ func Load(path string) (*Document, error) {
 					cur.Source = unquote(v)
 				case "clause":
 					cur.Clause = unquote(v)
+				case "description":
+					cur.Description = unquote(v)
 				case "reason_key":
 					cur.ReasonKey = unquote(v)
 				case "text_key":
