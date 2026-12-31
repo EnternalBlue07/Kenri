@@ -333,11 +333,16 @@ func runURLAndRulepackChecks(baseCtx context.Context, urlsRaw, rulepacksRaw, all
 		return exitCode
 	}
 
-	results := make([]map[string]string, 0, len(observations))
+	results := make([]map[string]any, 0, len(observations))
 	for _, obs := range observations {
-		results = append(results, map[string]string{
-			"url": obs.URL, "digest": obs.Digest, "status": obs.Status,
-		})
+		result := map[string]any{"url": obs.URL, "digest": obs.Digest, "status": obs.Status}
+		if len(obs.PermanentRedirects) > 0 {
+			result["permanent_redirects"] = obs.PermanentRedirects
+		}
+		if obs.SuggestedCanonicalURL != "" {
+			result["suggested_canonical_url"] = obs.SuggestedCanonicalURL
+		}
+		results = append(results, result)
 	}
 	exitReason := resolveExitReason(ctx.Err(), hadRulepackError || hadFetchError, false)
 	if err := enc.Encode(map[string]any{"results": results, "exit_reason": exitReason}); err != nil {
@@ -372,6 +377,16 @@ func writeTextReport(stdout, stderr io.Writer, report monitor.MonitorReport) err
 
 		for _, sa := range f.SourceAlerts {
 			if sa.NeedsReview() {
+				for _, hop := range sa.PermanentRedirects {
+					if _, err := fmt.Fprintf(stdout, "REDIRECT [%s]: %d %s -> %s\n", f.SchemeID, hop.Status, hop.From, hop.To); err != nil {
+						return err
+					}
+				}
+				if sa.SuggestedCanonicalURL != "" {
+					if _, err := fmt.Fprintf(stdout, "SUGGESTED CANONICAL [%s]: %s\n", f.SchemeID, sa.SuggestedCanonicalURL); err != nil {
+						return err
+					}
+				}
 				if _, err := fmt.Fprintf(
 					stdout,
 					"SOURCE [%s]: %s url=%s previous=%s current=%s\n",
