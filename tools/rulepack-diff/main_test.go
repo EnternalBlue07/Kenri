@@ -322,3 +322,27 @@ func TestMarkdownEscapesAngleBracketsInPlainTextNotCodeSpans(t *testing.T) {
 		t.Errorf("code span should not HTML-escape <tag>:\n%s", out)
 	}
 }
+
+func TestDiffBlockDescriptionOnly(t *testing.T) {
+	for _, style := range []string{"|", ">"} {
+		t.Run(style, func(t *testing.T) {
+			pack := func(detail string) string {
+				path := writePack(t, "pack.yaml", "200", "true")
+				body, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				description := "    description: " + style + "\n      Income limit\n      " + detail + "\n"
+				updated := strings.Replace(string(body), "    kind: exclude", description+"    kind: exclude", 1)
+				if err := os.WriteFile(path, []byte(updated), 0600); err != nil {
+					t.Fatal(err)
+				}
+				return path
+			}
+			code, out, stderr := run(pack("before"), pack("after"))
+			if code != 0 || !strings.Contains(out, "CHANGED CRITERION income-cap") || !strings.Contains(out, "before") || !strings.Contains(out, "after") {
+				t.Fatalf("code=%d output=%s stderr=%s", code, out, stderr)
+			}
+		})
+	}
+}
