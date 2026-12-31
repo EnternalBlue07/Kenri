@@ -377,15 +377,8 @@ func writeTextReport(stdout, stderr io.Writer, report monitor.MonitorReport) err
 
 		for _, sa := range f.SourceAlerts {
 			if sa.NeedsReview() {
-				for _, hop := range sa.PermanentRedirects {
-					if _, err := fmt.Fprintf(stdout, "REDIRECT [%s]: %d %s -> %s\n", f.SchemeID, hop.Status, hop.From, hop.To); err != nil {
-						return err
-					}
-				}
-				if sa.SuggestedCanonicalURL != "" {
-					if _, err := fmt.Fprintf(stdout, "SUGGESTED CANONICAL [%s]: %s\n", f.SchemeID, sa.SuggestedCanonicalURL); err != nil {
-						return err
-					}
+				if err := sa.WriteRedirects(stdout, f.SchemeID); err != nil {
+					return err
 				}
 				if _, err := fmt.Fprintf(
 					stdout,

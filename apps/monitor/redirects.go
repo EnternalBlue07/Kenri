@@ -2,6 +2,8 @@ package monitor
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -41,4 +43,19 @@ func (info *RedirectInfo) record(req *http.Request, via []*http.Request) {
 	if len(info.PermanentRedirects) == len(via) && req.URL.Scheme == "https" {
 		info.SuggestedCanonicalURL = dest
 	}
+}
+
+// WriteRedirects explains why a source may need review even when its digest is unchanged.
+func (info RedirectInfo) WriteRedirects(w io.Writer, label string) error {
+	for _, hop := range info.PermanentRedirects {
+		if _, err := fmt.Fprintf(w, "REDIRECT [%s]: %d %s -> %s\n", label, hop.Status, hop.From, hop.To); err != nil {
+			return err
+		}
+	}
+	if info.SuggestedCanonicalURL != "" {
+		if _, err := fmt.Fprintf(w, "SUGGESTED CANONICAL [%s]: %s\n", label, info.SuggestedCanonicalURL); err != nil {
+			return err
+		}
+	}
+	return nil
 }
