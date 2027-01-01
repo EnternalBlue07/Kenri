@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"reflect"
@@ -289,9 +290,10 @@ func (c *evalCtx) evalBinary(n *exprNode) (k3Val, error) {
 		if !ok {
 			return k3Val{}, fmt.Errorf("right side of 'in' must be a list")
 		}
+		am, aok := asMoney(lv.val)
 		for _, it := range items {
-			if am, aok := lv.val.(Money); aok {
-				bm, bok := it.(Money)
+			bm, bok := asMoney(it)
+			if aok {
 				if !bok {
 					return k3Val{}, fmt.Errorf("cannot compare money with non-money using in")
 				}
@@ -304,7 +306,7 @@ func (c *evalCtx) evalBinary(n *exprNode) (k3Val, error) {
 				}
 				continue
 			}
-			if _, bok := it.(Money); bok {
+			if bok {
 				return k3Val{}, fmt.Errorf("cannot compare non-money with money using in")
 			}
 			if cmp, ok := compareValues(lv.val, it); ok && cmp == 0 {
@@ -690,11 +692,14 @@ func compareValues(a, b any) (int, bool) {
 	if _, bok := asMoney(b); bok {
 		return 0, false
 	}
-	_, aIsDec := a.(Decimal)
-	_, aIsFloat := a.(float64)
-	_, bIsDec := b.(Decimal)
-	_, bIsFloat := b.(float64)
-	if aIsDec || bIsDec || aIsFloat || bIsFloat {
+	needsDecimal := func(v any) bool {
+		switch v.(type) {
+		case Decimal, float64, json.Number:
+			return true
+		}
+		return false
+	}
+	if needsDecimal(a) || needsDecimal(b) {
 		if da, aok := toDecimal(a); aok {
 			if db, bok := toDecimal(b); bok {
 				return CompareDecimal(da, db), true
