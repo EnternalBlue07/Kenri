@@ -1,0 +1,126 @@
+{
+  "version": "1.0.0",
+  "rulepack": {
+    "schema_version": 1,
+    "id": "in.example.money-membership",
+    "version": "0.1.0",
+    "status": "draft",
+    "jurisdiction": "IN",
+    "authority": "Example Welfare Board (synthetic)",
+    "effective": {
+      "from": "2026-01-01"
+    },
+    "inputs": [
+      {
+        "id": "payment",
+        "type": "money"
+      },
+      {
+        "id": "allowed",
+        "type": "list<money>"
+      }
+    ],
+    "criteria": [
+      {
+        "id": "payment-match",
+        "kind": "require",
+        "when": "payment in allowed",
+        "source": "notif",
+        "clause": "1"
+      }
+    ]
+  },
+  "vectors": [
+    {
+      "name": "decoded_match",
+      "scheme_id": "in.example.money-membership",
+      "as_of": "2026-06-01",
+      "inputs": {
+        "payment": {
+          "amount": 125,
+          "currency": "INR"
+        },
+        "allowed": [
+          {
+            "amount": 125,
+            "currency": "INR"
+          }
+        ]
+      },
+      "expected_outcome": "eligible",
+      "expected_missing_inputs": [],
+      "expected_rulepack_digest": "7a9da088c6d949d00a8af3d475780b6639073600ce16745c349a9ec5acecd58a",
+      "expected_decision_digest": "0c29e8402b06eda8a53df36f5111c7aa8c7cb4deecf71561da1848aa9d144fa6"
+    },
+    {
+      "name": "one_minor_unit_apart",
+      "scheme_id": "in.example.money-membership",
+      "as_of": "2026-06-01",
+      "inputs": {
+        "payment": {
+          "amount": 126,
+          "currency": "INR"
+        },
+        "allowed": [
+          {
+            "amount": 125,
+            "currency": "INR"
+          }
+        ]
+      },
+      "expected_outcome": "ineligible",
+      "expected_missing_inputs": [],
+      "expected_rulepack_digest": "7a9da088c6d949d00a8af3d475780b6639073600ce16745c349a9ec5acecd58a",
+      "expected_decision_digest": "4bab51d8522f77ec8b1640e1e5f51a2fdcbc37d218adb58a537bcd393087dad8"
+    },
+    {
+      "name": "missing_left",
+      "scheme_id": "in.example.money-membership",
+      "as_of": "2026-06-01",
+      "inputs": {
+        "allowed": [
+          {
+            "amount": 125,
+            "currency": "INR"
+          }
+        ]
+      },
+      "expected_outcome": "needs_info",
+      "expected_missing_inputs": [
+        "payment"
+      ],
+      "expected_rulepack_digest": "7a9da088c6d949d00a8af3d475780b6639073600ce16745c349a9ec5acecd58a",
+      "expected_decision_digest": "1a03c7fb174b3a7a248d0e718aeb915830a09e2918f617f3fdfdce03ab2e086a"
+    },
+    {
+      "name": "missing_right",
+      "scheme_id": "in.example.money-membership",
+      "as_of": "2026-06-01",
+      "inputs": {
+        "payment": {
+          "amount": 125,
+          "currency": "INR"
+        }
+      },
+      "expected_outcome": "needs_info",
+      "expected_missing_inputs": [
+        "allowed"
+      ],
+      "expected_rulepack_digest": "7a9da088c6d949d00a8af3d475780b6639073600ce16745c349a9ec5acecd58a",
+      "expected_decision_digest": "7ba2f46dedea466cf38a8683108e308370f02c0ebb84420bcf7e47e861f8236d"
+    },
+    {
+      "name": "missing_both",
+      "scheme_id": "in.example.money-membership",
+      "as_of": "2026-06-01",
+      "inputs": {},
+      "expected_outcome": "needs_info",
+      "expected_missing_inputs": [
+        "allowed",
+        "payment"
+      ],
+      "expected_rulepack_digest": "7a9da088c6d949d00a8af3d475780b6639073600ce16745c349a9ec5acecd58a",
+      "expected_decision_digest": "db4b5791be10d37fde69d5a126be21bc28769e369719735432e8589d7ee8e1cc"
+    }
+  ]
+}
